@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="author" content="GLM-5">
+<meta name="description" content="孕周计算器（末次月经 LMP 法），由 GLM-5 开发">
+<title>孕周计算器</title>
+<style>
+  :root{--primary:#0d7d6d;--bg:#f3f7f6;--card:#fff;--muted:#6a7b7a;--warn:#c0392b;--line:#e3eae9;}
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:#243a38;padding:22px;}
+  .wrap{max-width:560px;margin:0 auto;}
+  h1{color:var(--primary);font-size:22px;margin:0 0 2px;}
+  .sub{color:var(--muted);font-size:13px;margin-bottom:16px;line-height:1.5;}
+  .card{background:var(--card);border-radius:14px;padding:20px;box-shadow:0 2px 14px rgba(13,125,109,.08);margin-bottom:14px;}
+  .row{display:flex;align-items:center;gap:6px;margin-bottom:14px;flex-wrap:wrap;}
+  label{width:84px;font-size:14px;color:#456;flex-shrink:0;}
+  select{padding:7px 9px;border:1px solid var(--line);border-radius:8px;font-size:15px;background:#fff;color:#243a38;cursor:pointer;}
+  select:focus{outline:none;border-color:var(--primary);}
+  .u{font-size:13px;color:var(--muted);margin-right:4px;}
+  .today-btn{padding:7px 12px;border:1px solid var(--primary);color:var(--primary);background:#fff;border-radius:8px;cursor:pointer;font-size:13px;margin-left:4px;}
+  .today-btn:hover{background:var(--primary);color:#fff;}
+  .calc{width:100%;padding:12px;background:var(--primary);color:#fff;border:none;border-radius:10px;font-size:16px;cursor:pointer;margin-top:4px;font-weight:600;}
+  .calc:hover{background:#0a6557;}
+  .result{font-size:15px;line-height:1.7;}
+  .ga{font-size:36px;font-weight:700;color:var(--primary);letter-spacing:.5px;}
+  .ga small{font-size:16px;color:var(--muted);font-weight:400;}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;margin-top:10px;}
+  .k{color:var(--muted);font-size:12px;margin-bottom:2px;}
+  .v{font-weight:600;font-size:15px;}
+  .stage{display:inline-block;padding:3px 12px;border-radius:20px;font-size:13px;background:#e7f5f2;color:var(--primary);}
+  .warn{color:var(--warn);font-weight:600;margin-top:10px;font-size:14px;min-height:18px;}
+  .note{font-size:12px;color:var(--muted);margin-top:14px;padding-top:12px;border-top:1px dashed var(--line);line-height:1.65;}
+  .hidden{display:none;}
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin:18px 0 4px;line-height:1.7;}
+  .foot b{color:var(--primary);}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>孕周计算器</h1>
+  <div class="sub">输入<b>末次月经日期</b>与<b>目标日期</b>，计算该日孕周（末次月经法）。下拉框可级联选择年/月/日。</div>
+
+  <div class="card">
+    <div class="row">
+      <label>末次月经</label>
+      <select id="lmp-y"></select><span class="u">年</span>
+      <select id="lmp-m"></select><span class="u">月</span>
+      <select id="lmp-d"></select><span class="u">日</span>
+    </div>
+    <div class="row">
+      <label>目标日期</label>
+      <select id="tgt-y"></select><span class="u">年</span>
+      <select id="tgt-m"></select><span class="u">月</span>
+      <select id="tgt-d"></select><span class="u">日</span>
+      <button class="today-btn" id="today-btn" type="button">今天</button>
+    </div>
+    <button class="calc" id="calc-btn" type="button">计算孕周</button>
+  </div>
+
+  <div class="card" style="font-size:13px;line-height:1.8">
+    <b>💡 怎么算孕周（两种口径会差 1–2 周）</b><br>
+    <b>末次月经(LMP)法</b>＝本工具用的方法，从最后一次月经第一天算起（偏「日历孕周」）。<br>
+    <b>早孕 CRL 法</b>＝早孕超声量胎儿「头臀长」核定的孕周，<b>误差最小、是国际公认金标准</b>。<br>
+    两者可能相差 1–2 周；<b>若算出来与产检超声不符，以早孕 CRL 为准</b>。<br>
+    <b>EDD 预产期</b>＝末次月经 ＋ 280 天（40 周），只是一个估算日子，真正发动可能前后波动。
+  </div>
+
+  <div class="card result" id="result-card">
+    <div>孕周　<span class="ga" id="ga">—</span></div>
+    <div class="grid">
+      <div><div class="k">总天数</div><div class="v" id="days">—</div></div>
+      <div><div class="k">阶段</div><div class="v"><span class="stage" id="stage">—</span></div></div>
+      <div><div class="k">预产期(EDD)</div><div class="v" id="edd">—</div></div>
+      <div><div class="k">距预产期</div><div class="v" id="remain">—</div></div>
+    </div>
+    <div class="warn" id="warn"></div>
+    <div class="note">本结果为<b>末次月经(LMP)法孕周</b>。受排卵/月经周期影响，可能与<b>早孕期 CRL 核定</b>的孕周相差 1–2 周；早孕 CRL 为孕周核定金标准。仅供建档参考，以产科核定为准。</div>
+  </div>
+
+  <div class="foot">🤖 本页面由 <b>GLM-5</b> 开发 · yunzhou-glm5 · 2026-08</div>
+</div>
+
+<script>
+var Y_MIN=2015, Y_MAX=2035;
+function $(id){return document.getElementById(id);}
+function fillYears(sel){sel.innerHTML='';for(var y=Y_MAX;y>=Y_MIN;y--){var o=document.createElement('option');o.value=y;o.textContent=y;sel.appendChild(o);}}
+function fillMonths(sel){sel.innerHTML='';for(var m=1;m<=12;m++){var o=document.createElement('option');o.value=m;o.textContent=m;sel.appendChild(o);}}
+function daysInMonth(y,m){return new Date(y,m,0).getDate();} // m:1-12
+function fillDays(sel,y,m){sel.innerHTML='';var n=daysInMonth(y,m);for(var d=1;d<=n;d++){var o=document.createElement('option');o.value=d;o.textContent=d;sel.appendChild(o);}}
+function val(sel){return parseInt(sel.value,10);}
+function clampDay(g){var y=val($(g+'-y')),m=val($(g+'-m')),d=val($(g+'-d'));fillDays($(g+'-d'),y,m);if(d){$(g+'-d').value=Math.min(d,daysInMonth(y,m));}}
+function getDate(g){return new Date(val($(g+'-y')),val($(g+'-m'))-1,val($(g+'-d')));}
+function pad(n){return (n<10?'0':'')+n;}
+function fmt(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function fmtCN(d){return d.getFullYear()+'年'+(d.getMonth()+1)+'月'+d.getDate()+'日';}
+
+function init(){
+  var now=new Date();
+  var defs={
+    lmp:{y:2026,m:1,d:1},
+    tgt:{y:now.getFullYear(),m:now.getMonth()+1,d:now.getDate()}
+  };
+  ['lmp','tgt'].forEach(function(g){
+    fillYears($(g+'-y'));fillMonths($(g+'-m'));
+    var df=defs[g];
+    $(g+'-y').value=df.y;$(g+'-m').value=df.m;
+    fillDays($(g+'-d'),df.y,df.m);$(g+'-d').value=df.d;
+  });
+  ['lmp','tgt'].forEach(function(g){
+    $(g+'-y').addEventListener('change',function(){clampDay(g);compute();});
+    $(g+'-m').addEventListener('change',function(){clampDay(g);compute();});
+    $(g+'-d').addEventListener('change',compute);
+  });
+  $('today-btn').addEventListener('click',function(){
+    var n=new Date();$('tgt-y').value=n.getFullYear();$('tgt-m').value=n.getMonth()+1;
+    fillDays($('tgt-d'),n.getFullYear(),n.getMonth()+1);$('tgt-d').value=n.getDate();compute();
+  });
+  $('calc-btn').addEventListener('click',compute);
+}
+
+function compute(){
+  var lmp=getDate('lmp'),tgt=getDate('tgt');
+  var warn=$('warn');warn.textContent='';
+  var ms=tgt-lmp;var days=Math.round(ms/86400000);
+  if(days<0){
+    $('ga').textContent='—';$('days').textContent='—';$('stage').textContent='—';
+    $('edd').textContent='—';$('remain').textContent='—';
+    warn.textContent='⚠ 目标日期早于末次月经，请检查。';return;
+  }
+  var w=Math.floor(days/7),d=days%7;
+  $('ga').innerHTML=w+'<small>周</small>+'+d+'<small>天</small>';
+  $('days').textContent=days+' 天';
+  $('stage').textContent = w<14?'孕早期':(w<28?'孕中期':'孕晚期');
+  var edd=new Date(lmp.getFullYear(),lmp.getMonth(),lmp.getDate()+280);
+  $('edd').textContent=fmtCN(edd)+'（'+fmt(edd)+'）';
+  var rem=Math.round((edd-tgt)/86400000);
+  $('remain').textContent = rem>0?('还有 '+rem+' 天'):(rem===0?'今天就是预产期':('已超过 '+(-rem)+' 天'));
+  if(w>=42){warn.textContent='⚠ 已达/超过 42 周（过期妊娠），请及时就诊。';}
+}
+init();compute();
+</script>
+</body>
+</html>
